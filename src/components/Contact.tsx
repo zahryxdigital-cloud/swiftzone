@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
-import { Phone, Mail, MapPin, Send, Check } from "lucide-react";
+import { Phone, Mail, MapPin, Send, Check, AlertCircle, Loader2 } from "lucide-react";
 
 const contactInfo = [
   {
@@ -25,15 +25,51 @@ const contactInfo = [
   },
 ];
 
+type Status = "idle" | "loading" | "success" | "error";
+
 export default function Contact() {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
-  const [submitted, setSubmitted] = useState(false);
+  const [status, setStatus] = useState<Status>("idle");
+  const [errorMsg, setErrorMsg] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmitted(true);
-    setTimeout(() => setSubmitted(false), 3000);
+    setStatus("loading");
+    setErrorMsg("");
+
+    const form = e.currentTarget;
+    const data = {
+      name: (form.elements.namedItem("name") as HTMLInputElement).value,
+      company: (form.elements.namedItem("company") as HTMLInputElement).value,
+      email: (form.elements.namedItem("email") as HTMLInputElement).value,
+      phone: (form.elements.namedItem("phone") as HTMLInputElement).value,
+      service: (form.elements.namedItem("service") as HTMLSelectElement).value,
+      message: (form.elements.namedItem("message") as HTMLTextAreaElement).value,
+    };
+
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      if (!res.ok) {
+        const json = await res.json();
+        throw new Error(json.error ?? "Something went wrong");
+      }
+
+      setStatus("success");
+      form.reset();
+      setTimeout(() => setStatus("idle"), 5000);
+    } catch (err: unknown) {
+      setStatus("error");
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to send. Please try again."
+      );
+      setTimeout(() => setStatus("idle"), 5000);
+    }
   };
 
   return (
@@ -61,7 +97,6 @@ export default function Contact() {
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-20">
           {/* Left - Contact Info & Map */}
           <div>
-            {/* Info Cards */}
             <div className="space-y-4 mb-8">
               {contactInfo.map((info, i) => {
                 const Icon = info.icon;
@@ -126,10 +161,12 @@ export default function Contact() {
             >
               <div className="grid sm:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-primary mb-2">
-                    Full Name
+                  <label htmlFor="contact-name" className="block text-sm font-medium text-primary mb-2">
+                    Full Name <span className="text-accent-gold">*</span>
                   </label>
                   <input
+                    id="contact-name"
+                    name="name"
                     type="text"
                     required
                     placeholder="Your name"
@@ -137,12 +174,13 @@ export default function Contact() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-primary mb-2">
+                  <label htmlFor="contact-company" className="block text-sm font-medium text-primary mb-2">
                     Company
                   </label>
                   <input
+                    id="contact-company"
+                    name="company"
                     type="text"
-                    required
                     placeholder="Your company"
                     className="w-full px-4 py-3.5 rounded-xl border border-border bg-white text-text placeholder:text-muted/50 focus:outline-none focus:ring-2 focus:ring-accent-gold/30 focus:border-accent-gold transition-all duration-300 text-[15px]"
                   />
@@ -151,10 +189,12 @@ export default function Contact() {
 
               <div className="grid sm:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-primary mb-2">
-                    Email
+                  <label htmlFor="contact-email" className="block text-sm font-medium text-primary mb-2">
+                    Email <span className="text-accent-gold">*</span>
                   </label>
                   <input
+                    id="contact-email"
+                    name="email"
                     type="email"
                     required
                     placeholder="your@email.com"
@@ -162,12 +202,13 @@ export default function Contact() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-primary mb-2">
+                  <label htmlFor="contact-phone" className="block text-sm font-medium text-primary mb-2">
                     Phone
                   </label>
                   <input
+                    id="contact-phone"
+                    name="phone"
                     type="tel"
-                    required
                     placeholder="+971 XX XXX XXXX"
                     className="w-full px-4 py-3.5 rounded-xl border border-border bg-white text-text placeholder:text-muted/50 focus:outline-none focus:ring-2 focus:ring-accent-gold/30 focus:border-accent-gold transition-all duration-300 text-[15px]"
                   />
@@ -175,10 +216,12 @@ export default function Contact() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-primary mb-2">
-                  Service Required
+                <label htmlFor="contact-service" className="block text-sm font-medium text-primary mb-2">
+                  Service Required <span className="text-accent-gold">*</span>
                 </label>
                 <select
+                  id="contact-service"
+                  name="service"
                   required
                   className="w-full px-4 py-3.5 rounded-xl border border-border bg-white text-text focus:outline-none focus:ring-2 focus:ring-accent-gold/30 focus:border-accent-gold transition-all duration-300 text-[15px]"
                 >
@@ -194,10 +237,12 @@ export default function Contact() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-primary mb-2">
-                  Message
+                <label htmlFor="contact-message" className="block text-sm font-medium text-primary mb-2">
+                  Message <span className="text-accent-gold">*</span>
                 </label>
                 <textarea
+                  id="contact-message"
+                  name="message"
                   required
                   rows={4}
                   placeholder="Tell us about your workforce requirements..."
@@ -205,19 +250,34 @@ export default function Contact() {
                 />
               </div>
 
+              {/* Error message */}
+              {status === "error" && (
+                <div className="flex items-center gap-2 text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  {errorMsg}
+                </div>
+              )}
+
               <button
                 type="submit"
-                disabled={submitted}
+                disabled={status === "loading" || status === "success"}
                 className={`w-full flex items-center justify-center gap-2 px-8 py-4 rounded-xl font-heading font-bold text-sm tracking-wider uppercase transition-all duration-500 ${
-                  submitted
+                  status === "success"
                     ? "bg-success text-white"
+                    : status === "loading"
+                    ? "bg-primary/70 text-white cursor-not-allowed"
                     : "bg-primary text-white hover:bg-primary-light hover:shadow-xl hover:shadow-primary/25"
                 }`}
               >
-                {submitted ? (
+                {status === "success" ? (
                   <>
                     <Check className="w-5 h-5" />
                     Message Sent Successfully
+                  </>
+                ) : status === "loading" ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    Sending...
                   </>
                 ) : (
                   <>

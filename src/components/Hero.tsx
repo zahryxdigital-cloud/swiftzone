@@ -102,14 +102,10 @@ export default function Hero() {
                 <ArrowRight className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" />
               </a>
               <a
-                href="#"
+                href="#contact"
                 className="btn-outline rounded-lg group text-base"
-                onClick={(e) => {
-                  e.preventDefault();
-                  alert("Company profile download would start here.");
-                }}
               >
-                Download Company Profile
+                Request Company Profile
               </a>
             </motion.div>
           </div>

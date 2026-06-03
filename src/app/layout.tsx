@@ -16,6 +16,9 @@ const interTight = Inter_Tight({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://swiftzone-fm.com"
+  ),
   title: "Swift Zone Facilities Management | UAE Workforce Solutions",
   description:
     "Skilled, semi-skilled and specialized manpower deployment for construction, marine, maintenance and industrial projects across the UAE.",
@@ -33,6 +36,17 @@ export const metadata: Metadata = {
       "Reliable Workforce Solutions for UAE Construction & Marine Industries",
     type: "website",
     locale: "en_US",
+    url: "/",
+    siteName: "Swift Zone Facilities Management",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Swift Zone Facilities Management | UAE Workforce Solutions",
+    description:
+      "Reliable Workforce Solutions for UAE Construction & Marine Industries",
+  },
+  alternates: {
+    canonical: "/",
   },
 };
 
